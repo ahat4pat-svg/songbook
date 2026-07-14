@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+<meta name="theme-color" content="#0e0f13"/>
+<title>Songbook</title>
+<link rel="manifest" href="manifest.webmanifest"/>
+<link rel="apple-touch-icon" href="assets/icon-192.png"/>
+<style>
+:root{
+  --bg:#0e0f13; --bg2:#161821; --bg3:#1e2130; --line:#2a2e3c; --line2:#363b4d;
+  --ink:#eceaf0; --mut:#9aa0ad; --mut2:#6f7684;
+  --o:#e8731e; --o2:#ffa04d; --o-deep:#c1560f;
+  --grn:#4ea86b; --blue:#5b8def; --chd:#ffb060;
+  --font:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,Consolas,monospace;
+  --pres-scale:1;
+}
+body.light{
+  --bg:#fbfaf7; --bg2:#ffffff; --bg3:#f3f0ea; --line:#e2ddd2; --line2:#d3ccbd;
+  --ink:#1a1712; --mut:#5f5a50; --mut2:#8a8478; --chd:#c1560f;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;
+  overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea,select{font-family:inherit;color:inherit}
+
+/* ---- top bar ---- */
+.topbar{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--bg2);
+  border-bottom:1px solid var(--line);flex:0 0 auto}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;letter-spacing:-.2px;font-size:17px}
+.brand .o{color:var(--o)}
+.brand .dot{width:22px;height:22px;border-radius:7px;background:linear-gradient(135deg,var(--o),var(--o-deep));
+  display:grid;place-items:center;color:#fff;font-weight:900;font-size:13px;box-shadow:0 2px 9px rgba(232,115,30,.4)}
+.tabs{display:flex;gap:4px;margin-left:6px}
+.tab{padding:7px 14px;border-radius:9px;color:var(--mut);font-weight:600;font-size:13.5px;white-space:nowrap}
+.tab.active{background:var(--bg3);color:var(--ink)}
+.tab:hover{color:var(--ink)}
+.spacer{flex:1}
+.icon-btn{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;color:var(--mut);font-size:17px}
+.icon-btn:hover{background:var(--bg3);color:var(--ink)}
+
+/* ---- layout ---- */
+.main{flex:1;overflow:hidden;position:relative}
+.view{position:absolute;inset:0;overflow:auto;display:none}
+.view.active{display:block}
+.pad{padding:18px 20px 60px;max-width:1100px;margin:0 auto}
+
+/* ---- library ---- */
+.searchrow{display:flex;gap:10px;margin-bottom:14px;position:sticky;top:0;padding-top:2px}
+.search{flex:1;background:var(--bg2);border:1px solid var(--line);border-radius:11px;padding:11px 14px;font-size:15px}
+.search:focus{outline:none;border-color:var(--o)}
+.btn{background:var(--bg3);border:1px solid var(--line2);border-radius:11px;padding:10px 15px;font-weight:600;font-size:14px;
+  display:inline-flex;align-items:center;gap:7px}
+.btn:hover{border-color:var(--o)}
+.btn.primary{background:linear-gradient(135deg,var(--o),var(--o-deep));border:none;color:#fff;box-shadow:0 3px 12px rgba(232,115,30,.35)}
+.btn.ghost{background:none}
+.songlist{display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:13px;overflow:hidden;border:1px solid var(--line)}
+.song-item{display:flex;align-items:center;gap:13px;padding:13px 16px;background:var(--bg2);cursor:pointer}
+.song-item:hover{background:var(--bg3)}
+.song-item .t{font-weight:650;font-size:15.5px}
+.song-item .m{color:var(--mut);font-size:12.5px;margin-top:1px}
+.song-item .key{margin-left:auto;font-weight:700;color:var(--o2);font-size:13px;background:var(--bg3);
+  border:1px solid var(--line2);border-radius:7px;padding:3px 9px;min-width:34px;text-align:center}
+.song-item .grab{color:var(--mut2);font-size:13px}
+.song-item .btag{font-size:10px;font-weight:700;color:var(--grn);background:rgba(78,168,107,.12);
+  border:1px solid rgba(78,168,107,.4);border-radius:6px;padding:2px 7px;margin-left:auto}
+.book-bar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:2px}
+.book-chip{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:6px 13px;
+  font-size:13px;font-weight:600;color:var(--mut);display:inline-flex;align-items:center;gap:6px}
+.book-chip:hover{color:var(--ink);border-color:var(--line2)}
+.book-chip.active{background:linear-gradient(135deg,var(--o),var(--o-deep));border-color:transparent;color:#fff;
+  box-shadow:0 2px 10px rgba(232,115,30,.3)}
+.book-chip .bn{font-size:11px;opacity:.8;font-weight:700}
+.empty{text-align:center;color:var(--mut);padding:50px 20px}
+.empty .big{font-size:40px;margin-bottom:10px;opacity:.6}
+.sec-label{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:var(--o);font-weight:800;
+  margin:20px 4px 8px;display:flex;align-items:center;gap:8px}
+.sec-label .n{color:var(--mut2);font-weight:600}
+
+/* ---- shows ---- */
+.show-card{background:var(--bg2);border:1px solid var(--line);border-radius:13px;padding:15px 17px;margin-bottom:11px}
+.show-card .h{display:flex;align-items:center;gap:10px}
+.show-card .nm{font-weight:750;font-size:16px}
+.show-card .dt{color:var(--o2);font-size:13px;font-weight:600}
+.show-card .cnt{color:var(--mut);font-size:12.5px}
+.show-songs{margin-top:11px;display:flex;flex-direction:column;gap:1px;background:var(--line);border-radius:10px;overflow:hidden}
+.show-songs .ss{background:var(--bg3);padding:9px 13px;display:flex;gap:10px;align-items:center;font-size:14px;cursor:pointer}
+.show-songs .ss:hover{background:var(--line2)}
+.show-songs .ss .idx{color:var(--mut2);font-weight:700;min-width:20px}
+.show-songs .ss .k{margin-left:auto;color:var(--o2);font-weight:700;font-size:12px}
+
+/* ---- presentation ---- */
+.pres-wrap{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:40}
+.pres-wrap.open{display:flex}
+.pres-bar{display:flex;align-items:center;gap:8px;padding:9px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex:0 0 auto;flex-wrap:wrap}
+.pres-bar .pt{font-weight:750;font-size:15px;margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
+.pres-bar .ctl{display:flex;align-items:center;gap:2px;background:var(--bg3);border:1px solid var(--line2);border-radius:9px;padding:2px}
+.pres-bar .ctl button{padding:6px 10px;border-radius:7px;font-weight:700;font-size:13px;color:var(--mut)}
+.pres-bar .ctl button:hover{color:var(--ink);background:var(--bg2)}
+.pres-bar .ctl .val{padding:0 8px;font-weight:800;color:var(--o2);font-size:13px;min-width:30px;text-align:center}
+.pres-bar .lbl{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut2);margin-right:3px}
+.pres-scroll{flex:1;overflow:auto;padding:26px 30px 40vh}
+.chart{max-width:900px;margin:0 auto;font-size:calc(19px * var(--pres-scale))}
+.chart .c-title{font-size:calc(30px*var(--pres-scale));font-weight:800;letter-spacing:-.5px}
+.chart .c-meta{color:var(--mut);font-size:calc(14px*var(--pres-scale));margin:5px 0 8px;display:flex;gap:14px;flex-wrap:wrap}
+.chart .c-meta b{color:var(--o2)}
+.chart .c-section{color:var(--o);font-weight:800;font-size:calc(14px*var(--pres-scale));text-transform:uppercase;
+  letter-spacing:1px;margin:20px 0 7px}
+.chart .c-line{margin:2px 0;white-space:pre-wrap;line-height:2.55}
+.chart .c-comment{color:var(--mut);font-style:italic;margin:6px 0}
+.tok{display:inline-flex;flex-direction:column;vertical-align:bottom}
+.tok .chd{color:var(--chd);font-weight:750;font-family:var(--mono);font-size:calc(15px*var(--pres-scale));
+  line-height:1.1;height:calc(19px*var(--pres-scale));white-space:pre}
+.tok .lyr{white-space:pre}
+.c-line.chords-only .tok .lyr{display:none}
+.c-line.chords-only{line-height:1.4}
+.chart.no-chords .tok .chd{display:none}
+
+/* ---- editor ---- */
+.editor{position:absolute;inset:0;background:var(--bg);display:none;flex-direction:column;z-index:45}
+.editor.open{display:flex}
+.ed-bar{display:flex;align-items:center;gap:9px;padding:9px 14px;background:var(--bg2);border-bottom:1px solid var(--line);flex:0 0 auto}
+.ed-bar .ti{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 12px;font-weight:700;font-size:15px}
+.ed-body{flex:1;display:flex;overflow:hidden}
+.ed-src{flex:1;min-width:0;border-right:1px solid var(--line);display:flex;flex-direction:column}
+.ed-src textarea{flex:1;background:var(--bg);border:none;padding:16px 18px;font-family:var(--mono);font-size:14px;
+  line-height:1.7;resize:none;color:var(--ink)}
+.ed-src textarea:focus{outline:none}
+.ed-prev{flex:1;min-width:0;overflow:auto;background:var(--bg2);padding:20px 22px}
+.ed-hint{padding:6px 14px;font-size:11.5px;color:var(--mut2);background:var(--bg2);border-bottom:1px solid var(--line);
+  display:flex;gap:14px;flex-wrap:wrap}
+.ed-hint code{color:var(--o2);font-family:var(--mono)}
+@media(max-width:720px){
+  .ed-body{flex-direction:column}
+  .ed-src{border-right:none;border-bottom:1px solid var(--line)}
+  .tabs .tab{padding:7px 10px}
+  .brand span.full{display:none}
+}
+
+/* ---- modal ---- */
+.overlay{position:absolute;inset:0;background:rgba(0,0,0,.55);display:none;z-index:60;align-items:center;justify-content:center;padding:20px}
+.overlay.open{display:flex}
+.modal{background:var(--bg2);border:1px solid var(--line2);border-radius:17px;width:min(560px,100%);max-height:86vh;overflow:auto;
+  box-shadow:0 24px 70px rgba(0,0,0,.55)}
+.modal h3{padding:16px 20px 4px;font-size:17px}
+.modal .sub{padding:0 20px 12px;color:var(--mut);font-size:13px}
+.modal .body{padding:6px 20px 18px;display:flex;flex-direction:column;gap:12px}
+.modal textarea{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:12px;min-height:180px;
+  font-family:var(--mono);font-size:13px;line-height:1.6;resize:vertical}
+.modal input{background:var(--bg);border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:15px}
+.modal .row{display:flex;gap:10px}
+.modal .row>*{flex:1}
+.modal .actions{display:flex;gap:10px;justify-content:flex-end;padding:6px 20px 18px}
+.pill{display:inline-block;background:var(--bg3);border:1px solid var(--line2);border-radius:20px;padding:4px 11px;font-size:12px;color:var(--mut)}
+.toast{position:absolute;bottom:22px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--bg3);
+  border:1px solid var(--o);color:var(--ink);padding:11px 18px;border-radius:12px;font-size:14px;font-weight:600;
+  opacity:0;pointer-events:none;transition:.25s;z-index:80;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.fab{position:absolute;right:22px;bottom:22px;width:56px;height:56px;border-radius:17px;
+  background:linear-gradient(135deg,var(--o),var(--o-deep));color:#fff;font-size:26px;display:grid;place-items:center;
+  box-shadow:0 8px 24px rgba(232,115,30,.45);z-index:30}
+.fab:hover{transform:translateY(-2px)}
+
+/* ---- zone d'impression (cachée à l'écran) ---- */
+#print-area{display:none}
+@media print{
+  @page{ margin:12mm; }
+  html,body{height:auto;overflow:visible!important;background:#fff!important;color:#000!important}
+  body>*{display:none!important}
+  #print-area{display:block!important;background:#fff;color:#000}
+  #print-area *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+  .print-song{page-break-after:always;break-after:page}
+  .print-song:last-child{page-break-after:auto}
+  .print-song .chart{max-width:none;font-size:12.5pt}
+  .print-song .c-title{color:#000;font-weight:800;font-size:19pt;letter-spacing:-.2px}
+  .print-song .c-meta{color:#333;font-size:10pt;margin:3px 0 10px}
+  .print-song .c-meta b{color:#000}
+  .print-song .c-section{color:#000;font-weight:800;font-size:10.5pt;text-transform:uppercase;
+    letter-spacing:.6px;border-bottom:1px solid #000;padding-bottom:1px;margin:14px 0 5px;display:inline-block}
+  .print-song .c-line{line-height:2.35;margin:1px 0;break-inside:avoid}
+  .print-song .tok .chd{color:#000;font-weight:800}
+  .print-song .c-comment{color:#333}
+}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <div class="brand"><span class="dot">♪</span><span>Song<span class="o">book</span></span></div>
+  <div class="tabs">
+    <button class="tab active" data-view="library">Chansons</button>
+    <button class="tab" data-view="shows">Shows</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="icon-btn" id="btn-help" title="Comment faire">❔</button>
+  <button class="icon-btn" id="btn-theme" title="Thème clair/sombre">◑</button>
+  <button class="icon-btn" id="btn-menu" title="Menu">⋯</button>
+</div>
+
+<div class="main">
+  <!-- LIBRARY -->
+  <section class="view active" id="view-library">
+    <div class="pad">
+      <div class="searchrow">
+        <input class="search" id="q" placeholder="Chercher une chanson, un artiste…" autocomplete="off"/>
+        <button class="btn primary" id="btn-new">+ Chanson</button>
+      </div>
+      <div id="lib-list"></div>
+    </div>
+  </section>
+
+  <!-- SHOWS -->
+  <section class="view" id="view-shows">
+    <div class="pad">
+      <div class="searchrow">
+        <div style="flex:1;font-weight:750;font-size:17px;align-self:center">Mes shows</div>
+        <button class="btn primary" id="btn-new-show">+ Show</button>
+      </div>
+      <div id="show-list"></div>
+    </div>
+  </section>
+
+  <!-- PRESENTATION -->
+  <div class="pres-wrap" id="pres">
+    <div class="pres-bar">
+      <button class="icon-btn" id="pres-close">‹</button>
+      <div class="pt" id="pres-title"></div>
+      <span class="lbl">Ton</span>
+      <div class="ctl"><button id="tr-down">−</button><span class="val" id="tr-val">0</span><button id="tr-up">+</button></div>
+      <span class="lbl">Taille</span>
+      <div class="ctl"><button id="fs-down">A−</button><button id="fs-up">A+</button></div>
+      <div class="ctl"><button id="scroll-toggle">▶ Défil.</button></div>
+      <button class="icon-btn" id="pres-print" title="Imprimer cette chanson">🖨</button>
+      <button class="btn ghost" id="pres-edit" style="padding:7px 11px">✎ Éditer</button>
+    </div>
+    <div class="pres-scroll" id="pres-scroll">
+      <div class="chart" id="chart"></div>
+    </div>
+  </div>
+
+  <!-- EDITOR -->
+  <div class="editor" id="editor">
+    <div class="ed-bar">
+      <button class="icon-btn" id="ed-close">‹</button>
+      <input class="ti" id="ed-title" placeholder="Titre de la chanson"/>
+      <button class="btn" id="ed-present" style="padding:9px 12px">▷ Présenter</button>
+      <button class="btn primary" id="ed-save">Enregistrer</button>
+    </div>
+    <div class="ed-hint">
+      <span><code>{title: …}</code> <code>{artist: …}</code> <code>{key: C}</code> <code>{capo: 2}</code></span>
+      <span>Section : <code>{c: Refrain}</code> ou <code>Refrain :</code></span>
+      <span>Accords : <code>[G]</code> avant la syllabe</span>
+    </div>
+    <div class="ed-body">
+      <div class="ed-src"><textarea id="ed-text" spellcheck="false" placeholder="{title: Ma chanson}
+{key: G}
+
+{c: Couplet 1}
+[G]Voici comment [C]ça s'écrit, [D]tout simplement[G]."></textarea></div>
+      <div class="ed-prev"><div class="chart" id="ed-preview"></div></div>
+    </div>
+  </div>
+
+  <button class="fab" id="fab" title="Nouvelle chanson">+</button>
+  <div class="toast" id="toast"></div>
+</div>
+
+<!-- zone d'impression (remplie a la demande) -->
+<div id="print-area"></div>
+
+<!-- MENU / IMPORT-EXPORT MODAL -->
+<div class="overlay" id="overlay">
+  <div class="modal" id="modal"></div>
+</div>
+
+<script src="engine.js"></script>
+<script src="seed.js"></script>
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
+</script>
+</body>
+</html>
