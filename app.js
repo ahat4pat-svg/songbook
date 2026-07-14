@@ -292,34 +292,56 @@
   // ============================================================
   //  SHOWS (setlists par date)
   // ============================================================
+  // --- LISTE des shows : UNE page, compacte (pas les tounes) ---
   function renderShows() {
     const host = $('#show-list');
     if (!DB.sets.length) {
       host.innerHTML = `<div class="empty"><div class="big">🎤</div>Aucun show.<br>Crée ta setlist pour une date.</div>`;
       return;
     }
-    host.innerHTML = DB.sets.slice().sort((a,b)=>(b.date||'').localeCompare(a.date||'')).map(set => {
-      const songs = (set.songIds||[]).map(id => songById(id)).filter(Boolean);
-      return `<div class="show-card" data-id="${set.id}">
-        <div class="h"><div class="nm">${escapeHtml(set.name)}</div>
-          <div class="dt">${escapeHtml(set.date||'')}</div>
-          <div class="spacer" style="flex:1"></div>
-          <button class="btn ghost btn-add-song" data-id="${set.id}" style="padding:6px 10px">+ chanson</button>
-          <button class="icon-btn del-show" data-id="${set.id}" title="Supprimer">🗑</button>
-        </div>
-        <div class="cnt">${songs.length} chanson${songs.length>1?'s':''}</div>
-        <div class="show-songs">${songs.map((s,i)=>`
-          <div class="ss" data-sid="${s.id}"><span class="idx">${i+1}</span>${escapeHtml(s.title)}
-            <span class="k">${escapeHtml(s.key||'')}</span></div>`).join('') || '<div class="ss" style="color:var(--mut)">Vide — ajoute des chansons</div>'}</div>
-      </div>`;
-    }).join('');
-    $$('#show-list .ss[data-sid]').forEach(el => el.addEventListener('click', () => openPresentation(el.dataset.sid)));
-    $$('#show-list .del-show').forEach(el => el.addEventListener('click', e => {
-      e.stopPropagation();
-      DB.sets = DB.sets.filter(s => s.id !== el.dataset.id); save(); renderShows();
-    }));
-    $$('#show-list .btn-add-song').forEach(el => el.addEventListener('click', () => addSongToShowModal(el.dataset.id)));
+    host.innerHTML = `<div class="show-rows">` + DB.sets.slice()
+      .sort((a,b)=>(b.date||'').localeCompare(a.date||'') || a.name.localeCompare(b.name,'fr'))
+      .map(set => {
+        const n = (set.songIds||[]).filter(id => songById(id)).length;
+        return `<div class="show-row" data-id="${set.id}">
+          <div class="sr-main"><div class="nm">${escapeHtml(set.name)}</div>
+            <div class="sr-sub">${n} chanson${n>1?'s':''}${set.date?' · '+escapeHtml(set.date):''}</div></div>
+          <span class="sr-go">›</span></div>`;
+      }).join('') + `</div>`;
+    $$('#show-list .show-row').forEach(el => el.addEventListener('click', () => openShowView(el.dataset.id)));
   }
+
+  // --- PAGE d'un show : ses tounes (liens vers le répertoire général) ---
+  const showview = $('#showview');
+  let svState = null;
+  function openShowView(setId) {
+    const set = DB.sets.find(s => s.id === setId); if (!set) return;
+    svState = setId;
+    $('#sv-title').textContent = set.name;
+    const songs = (set.songIds||[]).map(id => songById(id)).filter(Boolean);
+    $('#sv-sub').textContent = `${songs.length} chanson${songs.length>1?'s':''}${set.date?' · '+set.date:''}`;
+    $('#sv-list').innerHTML = songs.length
+      ? `<div class="songlist">` + songs.map((s,i)=>`
+          <div class="song-item" data-sid="${s.id}">
+            <span class="sr-idx">${i+1}</span>
+            <div><div class="t">${escapeHtml(s.title)}</div>${s.artist?`<div class="m">${escapeHtml(s.artist)}</div>`:''}</div>
+            ${s.key?`<div class="key">${escapeHtml(s.key)}</div>`:''}</div>`).join('') + `</div>`
+      : `<div class="empty"><div class="big">🎵</div>Show vide.<br>Ajoute des chansons (elles viennent de ton répertoire).</div>`;
+    $$('#sv-list .song-item').forEach(el => el.addEventListener('click', () => openPresentation(el.dataset.sid)));
+    showview.classList.add('open');
+    $('#sv-list').parentElement.scrollTop = 0;
+  }
+  $('#sv-close').addEventListener('click', () => { showview.classList.remove('open'); renderShows(); });
+  $('#sv-add').addEventListener('click', () => addSongToShowModal(svState));
+  $('#sv-del').addEventListener('click', () => {
+    openModal(`<h3>Supprimer ce show ?</h3><div class="sub">Tes chansons restent dans le répertoire — seul le show est retiré.</div>
+      <div class="actions"><button class="btn ghost" data-close>Annuler</button>
+      <button class="btn primary" id="m-del">Supprimer</button></div>`);
+    $('#m-del').addEventListener('click', () => {
+      DB.sets = DB.sets.filter(s => s.id !== svState); save(); closeModal();
+      showview.classList.remove('open'); renderShows();
+    });
+  });
   $('#btn-new-show').addEventListener('click', () => {
     openModal(`<h3>Nouveau show</h3><div class="sub">Une setlist pour une date.</div>
       <div class="body">
@@ -346,7 +368,9 @@
           <div><div class="t">${escapeHtml(s.title)}</div></div>
           <div class="key">${escapeHtml(s.key||'')}</div></div>`).join('');
       $$('#m-songs .song-item').forEach(el=>el.addEventListener('click',()=>{
-        const set = DB.sets.find(x=>x.id===setId); if(set){ set.songIds.push(el.dataset.id); save(); toast('Ajoutée ✓'); }
+        const set = DB.sets.find(x=>x.id===setId);
+        if(set){ set.songIds.push(el.dataset.id); save(); toast('Ajoutée ✓');
+          if(svState===setId && showview.classList.contains('open')) openShowView(setId); }
       }));
     };
     draw(); $('#m-q').addEventListener('input', e => draw(e.target.value));
