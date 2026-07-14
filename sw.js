@@ -1,5 +1,5 @@
-/* Songbook — service worker : offline complet (cache-first) */
-const CACHE = 'songbook-v1';
+/* Songbook — service worker : offline, réseau-d'abord (updates immédiates) */
+const CACHE = 'songbook-v2';
 const ASSETS = [
   './', './index.html', './engine.js', './seed.js', './app.js',
   './manifest.webmanifest',
@@ -12,13 +12,14 @@ self.addEventListener('activate', e => {
   e.waitUntil(caches.keys().then(keys =>
     Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
+// réseau-d'abord : toujours la dernière version quand en ligne, cache en secours hors-ligne
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    caches.match(e.request).then(hit => hit || fetch(e.request).then(res => {
+    fetch(e.request).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy)).catch(()=>{});
       return res;
-    }).catch(() => caches.match('./index.html')))
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html')))
   );
 });

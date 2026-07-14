@@ -24,8 +24,8 @@
       const have = new Set(db.songs.map(s => s.id));
       (window.SEED_SONGS || []).forEach(s => { if (!have.has(s.id)) db.songs.push(normalize(s)); });
       if (!db.sets) db.sets = [];
-      const haveSets = new Set(db.sets.map(s => s.id));
-      (window.SEED_SETS || []).forEach(st => { if (!haveSets.has(st.id)) db.sets.push(st); });
+      // remplace les shows issus du seed (garde ceux créés par l'utilisateur)
+      db.sets = db.sets.filter(s => !s.seed).concat((window.SEED_SETS || []).slice());
       db.seedVersion = window.SEED_VERSION;
       try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){}
     }
