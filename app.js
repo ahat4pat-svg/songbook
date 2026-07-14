@@ -17,12 +17,15 @@
     } catch (e) {}
     if (!db) {
       const seeded = (window.SEED_SONGS || []).map(s => normalize(s));
-      return { songs: seeded, sets: [], settings: { theme: 'dark', fontScale: 1 }, seedVersion: window.SEED_VERSION || 1 };
+      return { songs: seeded, sets: (window.SEED_SETS || []).slice(), settings: { theme: 'dark', fontScale: 1 }, seedVersion: window.SEED_VERSION || 1 };
     }
-    // RÉCONCILIATION : ajoute les chansons du seed absentes (ex. récupérées) — n'efface JAMAIS rien
+    // RÉCONCILIATION : ajoute chansons ET shows du seed absents (ex. récupérés) — n'efface JAMAIS rien
     if ((db.seedVersion || 0) < (window.SEED_VERSION || 0)) {
       const have = new Set(db.songs.map(s => s.id));
       (window.SEED_SONGS || []).forEach(s => { if (!have.has(s.id)) db.songs.push(normalize(s)); });
+      if (!db.sets) db.sets = [];
+      const haveSets = new Set(db.sets.map(s => s.id));
+      (window.SEED_SETS || []).forEach(st => { if (!haveSets.has(st.id)) db.sets.push(st); });
       db.seedVersion = window.SEED_VERSION;
       try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){}
     }
